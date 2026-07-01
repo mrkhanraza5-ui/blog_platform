@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Inkwell — A Place to Write</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300;1,8..60,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ── DESIGN TOKENS ─────────────────────────────────── */
+:root {
+  --paper:     #F7F3EE;
+  --paper2:    #EDE8E1;
+  --ink:       #1A1612;
+  --ink2:      #3D3630;
+  --ink3:      #7A7068;
+  --rule:      #D8D0C6;
+  --accent:    #C0392B;     /* deep editorial red — the one bold call */
+  --accent-lt: #F5EAE8;
+  --blue:      #2563EB;
+  --success:   #166534;
+  --success-bg:#DCFCE7;
+  --warn-bg:   #FEF3C7;
+  --warn:      #92400E;
+  --f-display: 'Playfair Display', Georgia, serif;
+  --f-body:    'Source Serif 4', Georgia, serif;
+  --f-ui:      'DM Sans', system-ui, sans-serif;
+  --shadow-sm: 0 1px 3px #1A161210;
+  --shadow-md: 0 4px 16px #1A161218;
+  --shadow-lg: 0 12px 40px #1A161222;
+  --r:         6px;
+  --r-lg:      12px;
+  --col-w:     680px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-ui);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── READING PROGRESS — THE SIGNATURE ELEMENT ─────── */
+#read-bar {
+  position: fixed; top: 0; left: 0; height: 3px;
+  background: var(--accent); width: 0%;
+  z-index: 999; transition: width .1s linear;
+  display: none;
+}
+
+/* ── UTILITIES ─────────────────────────────────────── */
+.hidden   { display: none !important; }
+.sr-only  { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.flex     { display: flex; }
+.gap-8    { gap: 8px; }
+.gap-12   { gap: 12px; }
+.center   { align-items: center; }
+.between  { justify-content: space-between; }
+.col      { flex-direction: column; }
+.ml-auto  { margin-left: auto; }
+
+/* ── TYPOGRAPHY ────────────────────────────────────── */
+h1,h2,h3,h4 { font-family: var(--f-display); line-height: 1.2; }
+p { font-family: var(--f-body); }
+
+/* ── TAGS / CHIPS ──────────────────────────────────── */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 10px; border-radius: 20px;
+  font-family: var(--f-ui); font-size: 11px; font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.chip-cat   { background: var(--ink); color: var(--paper); }
+.chip-admin { background: var(--accent); color: #fff; }
+.chip-user  { background: var(--ink2); color: var(--paper); }
+.chip-tag   { background: var(--paper2); color: var(--ink2); border: 1px solid var(--rule); }
+
+/* ── BUTTONS ───────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 20px; border-radius: var(--r);
+  border: none; cursor: pointer;
+  font-family: var(--f-ui); font-size: 13px; font-weight: 500;
+  transition: all .15s; white-space: nowrap;
+}
+.btn-primary { background: var(--ink); color: var(--paper); }
+.btn-primary:hover { background: var(--ink2); }
+.btn-accent  { background: var(--accent); color: #fff; }
+.btn-accent:hover { opacity: .9; }
+.btn-ghost   { background: transparent; color: var(--ink2); border: 1px solid var(--rule); }
+.btn-ghost:hover { border-color: var(--ink3); background: var(--paper2); }
+.btn-danger  { background: transparent; color: var(--accent); border: 1px solid #e8c2be; }
+.btn-danger:hover { background: var(--accent-lt); }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-xs { padding: 3px 9px; font-size: 11px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ── INPUTS ────────────────────────────────────────── */
+.field { margin-bottom: 16px; }
+.label {
+  display: block; font-family: var(--f-ui);
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .06em;
+  color: var(--ink3); margin-bottom: 5px;
+}
+.input {
+  width: 100%;
+  background: #fff; border: 1px solid var(--rule);
+  border-radius: var(--r); padding: 10px 14px;
+  font-family: var(--f-ui); font-size: 14px; color: var(--ink);
+  outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px #1A161210; }
+.input::placeholder { color: var(--ink3); }
+textarea.input { resize: vertical; min-height: 100px; font-family: var(--f-body); line-height: 1.7; }
+.input-error { border-color: var(--accent) !important; }
+.field-error { font-size: 11px; color: var(--accent); margin-top: 4px; }
+
+/* ── NAV ───────────────────────────────────────────── */
+#topnav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--paper); border-bottom: 1px solid var(--rule);
+  padding: 0 clamp(16px, 4vw, 48px);
+  display: flex; align-items: center; height: 60px;
+  box-shadow: var(--shadow-sm);
+}
+.nav-brand {
+  font-family: var(--f-display); font-weight: 900; font-size: 22px;
+  color: var(--ink); cursor: pointer; letter-spacing: -.02em;
+  display: flex; align-items: center; gap: 8px;
+}
+.nav-brand-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); display: inline-block;
+}
+.nav-links { display: flex; gap: 2px; margin-left: 28px; }
+.nav-link {
+  padding: 5px 12px; border-radius: var(--r);
+  font-size: 13px; color: var(--ink3); cursor: pointer;
+  border: none; background: none; font-family: var(--f-ui);
+  transition: all .12s;
+}
+.nav-link:hover { color: var(--ink); background: var(--paper2); }
+.nav-link.active { color: var(--ink); background: var(--paper2); font-weight: 500; }
+.nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.nav-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--ink); color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  font-family: var(--f-ui); position: relative;
+  flex-shrink: 0; border: 2px solid transparent;
+  transition: border-color .15s;
+}
+.nav-avatar:hover { border-color: var(--accent); }
+.nav-avatar-name { font-size: 12px; color: var(--ink2); font-weight: 500; }
+.nav-menu {
+  position: absolute; top: calc(100% + 10px); right: 0;
+  background: #fff; border: 1px solid var(--rule);
+  border-radius: var(--r-lg); padding: 6px;
+  min-width: 200px; box-shadow: var(--shadow-md);
+  z-index: 200;
+}
+.nav-menu-info {
+  padding: 10px 12px 12px; border-bottom: 1px solid var(--rule);
+  margin-bottom: 4px;
+}
+.nav-menu-name  { font-weight: 600; font-size: 13px; }
+.nav-menu-email { font-size: 11px; color: var(--ink3); }
+.nav-menu-item  {
+  width: 100%; text-align: left; padding: 7px 12px;
+  border-radius: 6px; border: none; background: none;
+  font-family: var(--f-ui); font-size: 13px; color: var(--ink2);
+  cursor: pointer; display: block; transition: background .1s;
+}
+.nav-menu-item:hover { background: var(--paper2); }
+.nav-menu-item.danger { color: var(--accent); }
+
+/* ── PAGE WRAPPER ──────────────────────────────────── */
+#app { padding: 40px clamp(16px, 4vw, 48px) 80px; }
+
+/* ── VIEWS ─────────────────────────────────────────── */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── AUTH ──────────────────────────────────────────── */
+#auth-view {
+  min-height: calc(100vh - 60px);
+  display: flex; align-items: center; justify-content: center;
+}
+.auth-wrap {
+  width: min(420px, 100%);
+}
+.auth-eyebrow {
+  font-family: var(--f-ui); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--accent);
+  margin-bottom: 10px;
+}
+.auth-title { font-size: 36px; margin-bottom: 6px; line-height: 1.1; }
+.auth-sub   { color: var(--ink3); font-family: var(--f-body); margin-bottom: 28px; font-size: 14px; }
+.auth-card  {
+  background: #fff; border: 1px solid var(--rule);
+  border-radius: var(--r-lg); padding: 32px;
+  box-shadow: var(--shadow-md);
+}
+.auth-switcher {
+  display: flex; background: var(--paper2);
+  border-radius: var(--r); padding: 3px;
+  margin-bottom: 24px; gap: 3px;
+}
+.auth-tab {
+  flex: 1; padding: 7px; border-radius: 5px; text-align: center;
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  border: none; background: none; font-family: var(--f-ui);
+  color: var(--ink3); transition: all .15s;
+}
+.auth-tab.active {
+  background: #fff; color: var(--ink);
+  box-shadow: 0 1px 4px #1A161618;
+}
+.form-error {
+  font-size: 12px; color: var(--accent);
+  background: var(--accent-lt); border-radius: var(--r);
+  padding: 8px 12px; margin-top: 10px;
+  display: none;
+}
+.form-error.show { display: block; }
+.demo-logins {
+  margin-top: 18px; padding: 14px; background: var(--paper2);
+  border-radius: var(--r); border: 1px solid var(--rule);
+}
+.demo-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); margin-bottom: 10px; }
+.demo-row   { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.demo-cred  { font-family: monospace; font-size: 11px; color: var(--ink2); }
+.demo-fill  { font-size: 11px; color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+/* ── FEED ──────────────────────────────────────────── */
+.feed-header {
+  max-width: 900px; margin: 0 auto 36px;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+.feed-headline { font-size: 13px; color: var(--ink3); font-family: var(--f-ui); }
+.feed-headline strong { color: var(--ink); }
+.cat-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 28px; max-width: 900px; margin-left: auto; margin-right: auto; }
+.cat-pill {
+  padding: 5px 16px; border-radius: 20px; font-size: 12px;
+  font-weight: 500; border: 1px solid var(--rule); cursor: pointer;
+  background: none; font-family: var(--f-ui); color: var(--ink3);
+  transition: all .12s;
+}
+.cat-pill:hover { border-color: var(--ink3); color: var(--ink); }
+.cat-pill.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.search-row {
+  max-width: 900px; margin: 0 auto 24px;
+  position: relative;
+}
+.search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--ink3); pointer-events: none; }
+.search-row .input { padding-left: 40px; }
+
+/* Post cards in a 2-column masonry-ish grid */
+.posts-grid {
+  max-width: 900px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 20px;
+}
+.post-card {
+  background: #fff; border: 1px solid var(--rule);
+  border-radius: var(--r-lg); padding: 24px;
+  display: flex; flex-direction: column;
+  transition: box-shadow .2s, transform .2s;
+  cursor: pointer; position: relative;
+}
+.post-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.post-card-cat  { margin-bottom: 10px; }
+.post-card-title {
+  font-family: var(--f-display); font-size: 20px; font-weight: 700;
+  line-height: 1.25; margin-bottom: 10px; color: var(--ink);
+}
+.post-card-excerpt {
+  font-family: var(--f-body); font-size: 13px; color: var(--ink3);
+  line-height: 1.65; flex: 1; margin-bottom: 18px;
+  display: -webkit-box; -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.post-card-meta {
+  display: flex; align-items: center; gap: 10px;
+  padding-top: 14px; border-top: 1px solid var(--rule);
+}
+.meta-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--ink); color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.meta-author  { font-size: 12px; font-weight: 600; }
+.meta-date    { font-size: 11px; color: var(--ink3); }
+.meta-right   { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.meta-stat    { font-size: 11px; color: var(--ink3); display: flex; align-items: center; gap: 4px; }
+.post-card-actions {
+  position: absolute; top: 14px; right: 14px;
+  display: flex; gap: 6px; opacity: 0; transition: opacity .15s;
+}
+.post-card:hover .post-card-actions { opacity: 1; }
+
+/* ── SINGLE POST ───────────────────────────────────── */
+#post-view .post-wrap {
+  max-width: var(--col-w); margin: 0 auto;
+}
+.post-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--ink3); cursor: pointer;
+  margin-bottom: 32px; border: none; background: none;
+  font-family: var(--f-ui); padding: 0;
+  transition: color .12s;
+}
+.post-back:hover { color: var(--ink); }
+.post-eyebrow { margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.post-title {
+  font-family: var(--f-display); font-size: clamp(28px, 4vw, 42px);
+  font-weight: 900; line-height: 1.15; margin-bottom: 20px;
+  color: var(--ink);
+}
+.post-byline {
+  display: flex; align-items: center; gap: 12px;
+  padding-bottom: 24px; border-bottom: 1px solid var(--rule);
+  margin-bottom: 36px;
+}
+.byline-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: var(--ink); color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; flex-shrink: 0;
+}
+.byline-name { font-weight: 600; font-size: 14px; }
+.byline-date { font-size: 12px; color: var(--ink3); }
+.byline-read { font-size: 11px; color: var(--ink3); margin-left: auto; }
+.post-body {
+  font-family: var(--f-body); font-size: 17px; line-height: 1.8;
+  color: var(--ink2); margin-bottom: 48px;
+  white-space: pre-wrap;
+}
+.post-body p + p { margin-top: 1.2em; }
+.post-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 40px; }
+.post-divider {
+  border: none; border-top: 1px solid var(--rule);
+  margin: 40px 0;
+}
+/* Comments */
+.comments-heading {
+  font-family: var(--f-display); font-size: 22px; font-weight: 700;
+  margin-bottom: 24px;
+}
+.comment-form { margin-bottom: 36px; }
+.comment-form textarea.input { min-height: 80px; }
+.comment-form-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+.comments-list { display: flex; flex-direction: column; gap: 0; }
+.comment-item {
+  padding: 18px 0; border-bottom: 1px solid var(--rule);
+}
+.comment-item:last-child { border-bottom: none; }
+.comment-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.comment-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--ink2); color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.comment-author { font-weight: 600; font-size: 13px; }
+.comment-time   { font-size: 11px; color: var(--ink3); }
+.comment-body   { font-family: var(--f-body); font-size: 14px; line-height: 1.7; color: var(--ink2); }
+.comment-actions { margin-top: 6px; display: flex; gap: 6px; }
+.no-comments    { text-align: center; padding: 32px; color: var(--ink3); font-family: var(--f-body); font-size: 14px; }
+
+/* ── EDITOR ────────────────────────────────────────── */
+.editor-wrap { max-width: var(--col-w); margin: 0 auto; }
+.editor-title-input {
+  font-family: var(--f-display); font-size: 32px; font-weight: 700;
+  border: none; border-bottom: 2px solid var(--rule); border-radius: 0;
+  padding: 8px 0; background: transparent;
+  width: 100%; outline: none; color: var(--ink);
+  margin-bottom: 20px; transition: border-color .15s;
+}
+.editor-title-input:focus { border-bottom-color: var(--ink); }
+.editor-title-input::placeholder { color: var(--rule); }
+.editor-meta-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.editor-meta-row .field { flex: 1; min-width: 160px; margin-bottom: 0; }
+.editor-body-input {
+  font-family: var(--f-body); font-size: 16px; line-height: 1.85;
+  min-height: 340px;
+}
+.editor-toolbar {
+  display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;
+  padding-top: 18px; border-top: 1px solid var(--rule);
+}
+.editor-hint {
+  font-size: 12px; color: var(--ink3); margin-top: 8px;
+  font-family: var(--f-ui);
+}
+
+/* ── PROFILE VIEW ──────────────────────────────────── */
+.profile-wrap { max-width: 760px; margin: 0 auto; }
+.profile-header {
+  display: flex; align-items: center; gap: 24px;
+  padding: 28px; background: #fff; border: 1px solid var(--rule);
+  border-radius: var(--r-lg); margin-bottom: 28px;
+  box-shadow: var(--shadow-sm);
+}
+.profile-avatar-lg {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--ink); color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 700; flex-shrink: 0;
+}
+.profile-name  { font-family: var(--f-display); font-size: 26px; font-weight: 700; }
+.profile-email { font-size: 13px; color: var(--ink3); margin-top: 2px; }
+.profile-stats { display: flex; gap: 24px; margin-top: 10px; }
+.profile-stat-val { font-family: var(--f-display); font-size: 20px; font-weight: 700; }
+.profile-stat-lbl { font-size: 11px; color: var(--ink3); text-transform: uppercase; letter-spacing: .05em; }
+.profile-posts-title { font-family: var(--f-display); font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+
+/* ── ADMIN PANEL ───────────────────────────────────── */
+.admin-wrap { max-width: 1000px; margin: 0 auto; }
+.admin-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+.astat-card {
+  background: #fff; border: 1px solid var(--rule); border-radius: var(--r-lg);
+  padding: 20px; box-shadow: var(--shadow-sm);
+}
+.astat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); margin-bottom: 6px; }
+.astat-val   { font-family: var(--f-display); font-size: 30px; font-weight: 900; }
+.astat-sub   { font-size: 11px; color: var(--ink3); margin-top: 2px; }
+.admin-section-title { font-family: var(--f-display); font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+.data-table  { width: 100%; border-collapse: collapse; }
+.data-table th {
+  text-align: left; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .05em; color: var(--ink3);
+  padding: 10px 14px; border-bottom: 2px solid var(--rule);
+  font-family: var(--f-ui);
+}
+.data-table td { padding: 12px 14px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.data-table tr:hover td { background: var(--paper); }
+.data-table tr:last-child td { border-bottom: none; }
+.tbl-card { background: #fff; border: 1px solid var(--rule); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow-sm); margin-bottom: 28px; }
+.tbl-card-head { padding: 14px 18px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; }
+
+/* ── TOAST ─────────────────────────────────────────── */
+#toast-shelf {
+  position: fixed; bottom: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 9999;
+}
+.toast {
+  padding: 11px 18px; border-radius: var(--r);
+  font-size: 13px; font-weight: 500; font-family: var(--f-ui);
+  display: flex; align-items: center; gap: 10px;
+  animation: slideUp .2s ease; box-shadow: var(--shadow-lg);
+  min-width: 240px; max-width: 340px;
+}
+.toast-success { background: var(--success-bg); color: var(--success); border: 1px solid #86efac; }
+.toast-error   { background: var(--accent-lt);  color: var(--accent);  border: 1px solid #fca5a5; }
+.toast-info    { background: #EFF6FF; color: var(--blue); border: 1px solid #93c5fd; }
+@keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* ── MODAL ─────────────────────────────────────────── */
+#modal-layer {
+  display: none; position: fixed; inset: 0;
+  background: #1A161280; z-index: 500;
+  align-items: center; justify-content: center;
+}
+#modal-layer.open { display: flex; }
+.modal {
+  background: #fff; border-radius: var(--r-lg);
+  width: min(440px, calc(100vw - 32px));
+  box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.modal-head { padding: 18px 22px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; }
+.modal-title-txt { font-family: var(--f-display); font-size: 17px; font-weight: 700; }
+.modal-body { padding: 22px; }
+.modal-foot { padding: 14px 22px; border-top: 1px solid var(--rule); display: flex; justify-content: flex-end; gap: 10px; }
+
+/* ── EMPTY ─────────────────────────────────────────── */
+.empty-state { text-align: center; padding: 60px 24px; color: var(--ink3); }
+.empty-icon  { font-size: 40px; display: block; margin-bottom: 14px; }
+.empty-title { font-family: var(--f-display); font-size: 20px; color: var(--ink); margin-bottom: 8px; }
+.empty-sub   { font-size: 13px; font-family: var(--f-body); }
+
+/* ── DIVIDER ───────────────────────────────────────── */
+hr.rule { border: none; border-top: 1px solid var(--rule); margin: 28px 0; }
+
+/* ── RESPONSIVE ────────────────────────────────────── */
+@media (max-width: 600px) {
+  .posts-grid { grid-template-columns: 1fr; }
+  .admin-stats { grid-template-columns: repeat(2, 1fr); }
+  .editor-meta-row { flex-direction: column; }
+  .profile-header { flex-direction: column; text-align: center; }
+  .profile-stats { justify-content: center; }
+}
+</style>
+</head>
+<body>
+
+<div id="read-bar"></div>
+
+<!-- ── NAV ─────────────────────────────────────── -->
+<nav id="topnav">
+  <span class="nav-brand" onclick="nav('feed')">
+    <span class="nav-brand-dot"></span>Inkwell
+  </span>
+  <div class="nav-links" id="nav-links"></div>
+  <div class="nav-right" id="nav-right">
+    <button class="btn btn-ghost btn-sm hidden" id="nav-write-btn" onclick="nav('editor')">✏️ Write</button>
+    <div style="position:relative;" id="avatar-wrap" class="hidden">
+      <div class="nav-avatar" id="nav-avatar" onclick="toggleMenu()">?</div>
+      <div class="nav-menu hidden" id="nav-menu">
+        <div class="nav-menu-info">
+          <div class="nav-menu-name"  id="menu-name">—</div>
+          <div class="nav-menu-email" id="menu-email">—</div>
+        </div>
+        <button class="nav-menu-item" onclick="nav('profile'); closeMenu()">👤 My Profile</button>
+        <button class="nav-menu-item" id="admin-menu-btn" onclick="nav('admin'); closeMenu()" style="display:none;">⚡ Admin Panel</button>
+        <hr class="rule" style="margin:4px 0;"/>
+        <button class="nav-menu-item danger" onclick="doLogout()">← Sign out</button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-sm" id="nav-signin-btn" onclick="nav('auth')">Sign in</button>
+  </div>
+</nav>
+
+<!-- ── APP ─────────────────────────────────────── -->
+<div id="app">
+
+  <!-- AUTH -->
+  <div class="view active" id="auth-view">
+    <div class="auth-wrap">
+      <div class="auth-eyebrow">A place to write</div>
+      <h1 class="auth-title">Welcome to Inkwell.</h1>
+      <p class="auth-sub">Write, read, and discuss ideas that matter.</p>
+      <div class="auth-card">
+        <div class="auth-switcher">
+          <button class="auth-tab active" id="atab-in"  onclick="switchAuthTab('in')">Sign in</button>
+          <button class="auth-tab"        id="atab-up"  onclick="switchAuthTab('up')">Register</button>
+        </div>
+        <!-- Sign in -->
+        <div id="signin-form">
+          <div class="field">
+            <label class="label">Email</label>
+            <input class="input" id="si-email" type="email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doSignIn()"/>
+          </div>
+          <div class="field">
+            <label class="label">Password</label>
+            <input class="input" id="si-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doSignIn()"/>
+          </div>
+          <div class="form-error" id="si-err"></div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px;" onclick="doSignIn()">Sign in →</button>
+        </div>
+        <!-- Register -->
+        <div id="signup-form" class="hidden">
+          <div class="field">
+            <label class="label">Full name</label>
+            <input class="input" id="su-name" placeholder="Ada Lovelace"/>
+          </div>
+          <div class="field">
+            <label class="label">Email</label>
+            <input class="input" id="su-email" type="email" placeholder="you@example.com"/>
+          </div>
+          <div class="field">
+            <label class="label">Password</label>
+            <input class="input" id="su-pass" type="password" placeholder="Min 6 characters"/>
+          </div>
+          <div class="form-error" id="su-err"></div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px;" onclick="doSignUp()">Create account →</button>
+        </div>
+        <!-- Demo logins -->
+        <div class="demo-logins">
+          <div class="demo-label">Demo accounts</div>
+          <div class="demo-row">
+            <span class="demo-cred">admin@inkwell.io / admin123 &nbsp;<span class="chip chip-admin">Admin</span></span>
+            <span class="demo-fill" onclick="fillDemo('admin@inkwell.io','admin123')">Use →</span>
+          </div>
+          <div class="demo-row">
+            <span class="demo-cred">alex@inkwell.io / user123 &nbsp;&nbsp;<span class="chip chip-user">User</span></span>
+            <span class="demo-fill" onclick="fillDemo('alex@inkwell.io','user123')">Use →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEED -->
+  <div class="view" id="feed-view">
+    <div class="feed-header">
+      <div>
+        <h2 style="font-size:28px;line-height:1.2;">Latest Stories</h2>
+        <div class="feed-headline" id="feed-headline"></div>
+      </div>
+      <button class="btn btn-accent" onclick="nav('editor')" id="feed-write-btn">✏️ Write a post</button>
+    </div>
+    <div class="search-row">
+      <span class="search-ico">🔍</span>
+      <input class="input" id="search-inp" placeholder="Search posts by title or author…" oninput="renderFeed()"/>
+    </div>
+    <div class="cat-bar" id="cat-bar"></div>
+    <div class="posts-grid" id="posts-grid"></div>
+  </div>
+
+  <!-- SINGLE POST -->
+  <div class="view" id="post-view">
+    <div class="post-wrap">
+      <button class="post-back" onclick="nav('feed')">← Back to stories</button>
+      <div class="post-eyebrow" id="p-eyebrow"></div>
+      <h1 class="post-title" id="p-title"></h1>
+      <div class="post-byline" id="p-byline"></div>
+      <div class="post-body"  id="p-body"></div>
+      <div class="post-tags"  id="p-tags"></div>
+      <hr class="post-divider"/>
+      <!-- Comments -->
+      <h3 class="comments-heading" id="comments-heading">Comments</h3>
+      <div class="comment-form" id="comment-form">
+        <div class="field">
+          <label class="label">Leave a comment</label>
+          <textarea class="input" id="comment-text" placeholder="Share your thoughts…" rows="3"></textarea>
+        </div>
+        <div class="comment-form-row">
+          <button class="btn btn-primary btn-sm" onclick="submitComment()">Post comment</button>
+        </div>
+      </div>
+      <div class="comments-list" id="comments-list"></div>
+    </div>
+  </div>
+
+  <!-- EDITOR -->
+  <div class="view" id="editor-view">
+    <div class="editor-wrap">
+      <button class="post-back" id="editor-back" onclick="nav('feed')">← Discard</button>
+      <div id="editor-mode-label" style="font-family:var(--f-ui);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:18px;"></div>
+      <input class="editor-title-input" id="ed-title" placeholder="Your title here…" maxlength="140"/>
+      <div class="editor-meta-row">
+        <div class="field">
+          <label class="label">Category</label>
+          <select class="input" id="ed-cat">
+            <option value="">— Pick a category —</option>
+            <option>Technology</option><option>Science</option><option>Culture</option>
+            <option>Philosophy</option><option>Design</option><option>Travel</option>
+            <option>Health</option><option>Business</option><option>Personal</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">Tags <span style="font-weight:400;text-transform:none;letter-spacing:0;">(comma-separated)</span></label>
+          <input class="input" id="ed-tags" placeholder="e.g. ai, future, design"/>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label">Content</label>
+        <textarea class="input editor-body-input" id="ed-body" placeholder="Tell your story…"></textarea>
+        <div class="editor-hint">Plain text. Paragraphs separated by blank lines will be preserved on reading.</div>
+      </div>
+      <div class="editor-toolbar">
+        <button class="btn btn-ghost" onclick="nav('feed')">Discard</button>
+        <button class="btn btn-primary" id="ed-publish-btn" onclick="publishPost()">Publish →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="view" id="profile-view">
+    <div class="profile-wrap">
+      <div class="profile-header" id="profile-header"></div>
+      <div class="profile-posts-title">Published posts</div>
+      <div class="posts-grid" id="profile-posts-grid"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="view" id="admin-view">
+    <div class="admin-wrap">
+      <div style="margin-bottom:24px;">
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:6px;">Admin</div>
+        <h2 style="font-size:28px;">Dashboard</h2>
+      </div>
+      <div class="admin-stats" id="admin-stats"></div>
+      <div class="tbl-card" id="admin-posts-card"></div>
+      <div class="tbl-card" id="admin-users-card"></div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- MODAL -->
+<div id="modal-layer">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title-txt" id="modal-title">Confirm</span>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div id="toast-shelf"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   IN-MEMORY DATABASE
+═══════════════════════════════════════════════════════ */
+const DB = {
+  users: [
+    { id:'u1', name:'Admin User',  email:'admin@inkwell.io',  pass:'admin123',  role:'admin',  joined:'2023-09-01' },
+    { id:'u2', name:'Alex Rivera', email:'alex@inkwell.io',   pass:'user123',   role:'user',   joined:'2024-02-14' },
+    { id:'u3', name:'Sam Chen',    email:'sam@inkwell.io',    pass:'user123',   role:'user',   joined:'2024-05-20' },
+  ],
+  posts: [
+    {
+      id:'post1', authorId:'u2', title:'The Quiet Revolution of Attention',
+      body:`We live in an age that has made a commodity of concentration. Every app, feed, and notification is engineered to win the next two seconds of your awareness. What nobody tells you is that you can opt out.
+
+The practice of deliberately withholding attention — choosing what deserves the gift of your focus — is the most subversive thing a person can do in the modern economy.
+
+I started small. I deleted social apps from my phone. Not from my life, just from the device I carry everywhere. The first week was uncomfortable in a way I hadn't expected: not boredom, but a sudden awareness of how often I reached into my pocket when nothing was wrong. A reflex. Muscle memory for anxiety.
+
+The second week was different. I started noticing things again. The way morning light changes by the minute. The actual content of conversations instead of the shape of them.
+
+Attention is not a resource you run out of. It is a habit you form.`,
+      category:'Philosophy', tags:['focus','productivity','mindfulness'], date:'2024-10-12',
+      comments:[
+        { id:'c1', authorId:'u3', body:'This resonated so deeply. I had the same experience after a phone detox last summer.', date:'2024-10-12' },
+        { id:'c2', authorId:'u1', body:'The "reflex for anxiety" framing is spot-on. That pocket-reach is real.', date:'2024-10-13' },
+      ]
+    },
+    {
+      id:'post2', authorId:'u3', title:'Why Rust Is Eating the Systems World',
+      body:`Memory safety without garbage collection was thought to be a contradiction in terms. For decades, you picked your poison: the latency spikes of a managed runtime, or the footguns of manual memory management.
+
+Rust proved the dichotomy false. Its ownership model — borrow checking at compile time — eliminates entire categories of bugs before your code ever runs. No use-after-free. No data races. No null pointer surprises.
+
+The ecosystem has caught up remarkably fast. The Linux kernel merged Rust in 2022. Android uses it for new system components. The Windows kernel team has been writing new drivers in it. When three major OS vendors independently reach the same conclusion, that's signal, not trend.
+
+What makes Rust genuinely different from "we rewrote it in a safer language" is that performance doesn't regress. Benchmarks consistently put it at C-level speed. You don't trade throughput for safety — you get both.
+
+The learning curve is real. The borrow checker will humble you. But the compiler's error messages are the best in the industry, and once the model clicks, you write code differently. More carefully. More intentionally. Like it.`,
+      category:'Technology', tags:['rust','systems','programming'], date:'2024-11-05',
+      comments:[
+        { id:'c3', authorId:'u2', body:'The Linux kernel merge was the moment I knew Rust was here to stay.', date:'2024-11-05' },
+      ]
+    },
+    {
+      id:'post3', authorId:'u1', title:'On Designing for Uncertainty',
+      body:`Every design system is a bet about the future. You decide what states the UI will have, what the user will want to do, what data will look like. You are, in the most literal sense, writing fiction.
+
+The best designers I know are comfortable with this. They make the bets explicit. They write the assumptions down. They build in places where the system can flex when they turn out to be wrong — because they will be wrong about something.
+
+There is a failure mode common in early-stage products: designing for the happy path so thoroughly that edge cases become impossible to handle gracefully. Empty states get ignored. Error messages get left as "Something went wrong." Loading states are an afterthought.
+
+These are not minor details. They are the moments that reveal whether a product was designed for real people using it in a real world, or for a demo to investors.
+
+Design for the unhappy paths first. Then the happy path will feel inevitable.`,
+      category:'Design', tags:['ux','product','process'], date:'2024-11-18',
+      comments:[]
+    },
+    {
+      id:'post4', authorId:'u2', title:'The Case for Cooking Your Own Meals',
+      body:`I didn't learn to cook until I was 28. Before that, cooking felt like infrastructure — necessary, joyless, something other people were good at.
+
+What changed it for me was making stock. Real stock, from bones, with time. You cannot rush it. The smell fills the apartment for hours. You have nothing to do but wait, and occasionally skim.
+
+It is almost impossible to be anxious while making stock.
+
+That discovery led to others. Bread, which requires even more patience and rewards it proportionally. Pasta, which requires almost none and rewards it anyway. The kitchen started to feel less like a place where I was incompetent and more like a place where I could make something tangible from raw materials.
+
+There is a throughline between cooking and other kinds of making: software, writing, furniture. The medium pushes back. You have to work with its nature, not against it. And when the thing you make is edible and you share it, the feedback loop is as immediate as it gets.`,
+      category:'Personal', tags:['food','cooking','craft'], date:'2024-12-01',
+      comments:[
+        { id:'c4', authorId:'u3', body:'The stock paragraph is everything. I feel that.', date:'2024-12-01' },
+        { id:'c5', authorId:'u1', body:'Made me want to go make something right now.', date:'2024-12-02' },
+        { id:'c6', authorId:'u2', body:'Thanks both — the feedback loop thing keeps surprising me.', date:'2024-12-02' },
+      ]
+    },
+  ],
+  nextPostId: 5,
+  nextCommentId: 7,
+};
+
+/* ═══════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════ */
+let me         = null;   // logged-in user
+let activeCat  = 'All';
+let editingId  = null;   // post being edited
+let viewingId  = null;   // post being read
+
+/* ═══════════════════════════════════════════════════════
+   ROUTING
+═══════════════════════════════════════════════════════ */
+function nav(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const el = document.getElementById(view + '-view');
+  if (el) el.classList.add('active');
+  document.getElementById('read-bar').style.display = view === 'post' ? 'block' : 'none';
+  if (view === 'feed')    renderFeed();
+  if (view === 'post')    renderPost();
+  if (view === 'editor')  renderEditor();
+  if (view === 'profile') renderProfile();
+  if (view === 'admin')   renderAdmin();
+  window.scrollTo(0,0);
+  buildNav();
+}
+
+function buildNav() {
+  const links = me ? [
+    { id:'feed',    label:'Stories' },
+    ...(me.role === 'admin' ? [{ id:'admin', label:'Admin' }] : []),
+  ] : [];
+  document.getElementById('nav-links').innerHTML = links.map(l =>
+    `<button class="nav-link" id="nl-${l.id}" onclick="nav('${l.id}')">${l.label}</button>`
+  ).join('');
+  // highlight current
+  const active = document.querySelector('.view.active')?.id.replace('-view','');
+  document.querySelectorAll('.nav-link').forEach(el => {
+    el.classList.toggle('active', el.id === 'nl-' + active);
+  });
+
+  const loggedIn = !!me;
+  document.getElementById('nav-write-btn').classList.toggle('hidden', !loggedIn);
+  document.getElementById('avatar-wrap').classList.toggle('hidden', !loggedIn);
+  document.getElementById('nav-signin-btn').classList.toggle('hidden', loggedIn);
+  document.getElementById('feed-write-btn')?.classList.toggle('hidden', !loggedIn);
+  if (me) {
+    document.getElementById('nav-avatar').textContent = me.name[0];
+    document.getElementById('menu-name').textContent  = me.name;
+    document.getElementById('menu-email').textContent = me.email;
+    document.getElementById('admin-menu-btn').style.display = me.role === 'admin' ? '' : 'none';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════════════ */
+function switchAuthTab(t) {
+  document.getElementById('signin-form').classList.toggle('hidden', t !== 'in');
+  document.getElementById('signup-form').classList.toggle('hidden', t !== 'up');
+  document.getElementById('atab-in').classList.toggle('active', t === 'in');
+  document.getElementById('atab-up').classList.toggle('active', t !== 'in');
+  document.getElementById('si-err').classList.remove('show');
+  document.getElementById('su-err').classList.remove('show');
+}
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function fillDemo(email, pass) {
+  document.getElementById('si-email').value = email;
+  document.getElementById('si-pass').value  = pass;
+  switchAuthTab('in');
+}
+function doSignIn() {
+  const email = document.getElementById('si-email').value.trim();
+  const pass  = document.getElementById('si-pass').value;
+  const user  = DB.users.find(u => u.email === email && u.pass === pass);
+  if (!user) { showErr('si-err', 'Wrong email or password.'); return; }
+  me = user;
+  toast('Welcome back, ' + me.name.split(' ')[0] + '!', 'success');
+  nav('feed');
+}
+function doSignUp() {
+  const name  = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass  = document.getElementById('su-pass').value;
+  if (!name)            { showErr('su-err','Name is required.'); return; }
+  if (!email.includes('@')) { showErr('su-err','Enter a valid email.'); return; }
+  if (pass.length < 6)  { showErr('su-err','Password must be 6+ characters.'); return; }
+  if (DB.users.find(u => u.email === email)) { showErr('su-err','Email already in use.'); return; }
+  const user = { id:'u'+Date.now(), name, email, pass, role:'user', joined: today() };
+  DB.users.push(user);
+  me = user;
+  toast('Account created! Welcome, ' + me.name.split(' ')[0] + '.', 'success');
+  nav('feed');
+}
+function doLogout() {
+  me = null; closeMenu();
+  nav('auth');
+}
+function toggleMenu() { document.getElementById('nav-menu').classList.toggle('hidden'); }
+function closeMenu()  { document.getElementById('nav-menu').classList.add('hidden'); }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#avatar-wrap')) closeMenu();
+});
+
+/* ═══════════════════════════════════════════════════════
+   FEED
+═══════════════════════════════════════════════════════ */
+const CATS = () => ['All', ...new Set(DB.posts.map(p => p.category))];
+
+function renderFeed() {
+  const q = (document.getElementById('search-inp')?.value || '').toLowerCase();
+
+  // category pills
+  document.getElementById('cat-bar').innerHTML = CATS().map(c =>
+    `<button class="cat-pill ${c===activeCat?'active':''}" onclick="setActiveCat('${c}')">${c}</button>`
+  ).join('');
+
+  let posts = [...DB.posts].sort((a,b) => b.date.localeCompare(a.date));
+  if (activeCat !== 'All') posts = posts.filter(p => p.category === activeCat);
+  if (q) posts = posts.filter(p =>
+    p.title.toLowerCase().includes(q) ||
+    (DB.users.find(u=>u.id===p.authorId)?.name||'').toLowerCase().includes(q)
+  );
+
+  document.getElementById('feed-headline').innerHTML =
+    `<strong>${posts.length}</strong> post${posts.length!==1?'s':''} published`;
+
+  const grid = document.getElementById('posts-grid');
+  if (!posts.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <span class="empty-icon">✍️</span>
+      <div class="empty-title">Nothing here yet</div>
+      <div class="empty-sub">Be the first to write something.</div>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = posts.map(p => postCard(p)).join('');
+}
+
+function postCard(p) {
+  const author  = DB.users.find(u => u.id === p.authorId);
+  const isOwner = me && (me.id === p.authorId || me.role === 'admin');
+  const excerpt = p.body.split('\n').filter(l=>l.trim())[0] || '';
+  return `
+    <div class="card post-card" onclick="openPost('${p.id}')">
+      <div class="post-card-cat"><span class="chip chip-cat">${p.category}</span></div>
+      <div class="post-card-title">${esc(p.title)}</div>
+      <div class="post-card-excerpt">${esc(excerpt)}</div>
+      <div class="post-card-meta">
+        <div class="meta-avatar">${author?.name[0]||'?'}</div>
+        <div>
+          <div class="meta-author">${esc(author?.name||'Unknown')}</div>
+          <div class="meta-date">${fmtDate(p.date)}</div>
+        </div>
+        <div class="meta-right">
+          <span class="meta-stat">💬 ${p.comments.length}</span>
+          <span class="meta-stat">⏱ ${readTime(p.body)} min</span>
+        </div>
+      </div>
+      ${isOwner ? `
+        <div class="post-card-actions" onclick="event.stopPropagation()">
+          <button class="btn btn-ghost btn-xs" onclick="editPost('${p.id}')">Edit</button>
+          <button class="btn btn-danger btn-xs" onclick="confirmDelete('${p.id}')">Delete</button>
+        </div>` : ''}
+    </div>`;
+}
+function setActiveCat(c) { activeCat = c; renderFeed(); }
+
+/* ═══════════════════════════════════════════════════════
+   SINGLE POST
+═══════════════════════════════════════════════════════ */
+function openPost(id) { viewingId = id; nav('post'); }
+
+function renderPost() {
+  const p      = DB.posts.find(x => x.id === viewingId);
+  if (!p) { nav('feed'); return; }
+  const author = DB.users.find(u => u.id === p.authorId);
+
+  document.getElementById('p-eyebrow').innerHTML =
+    `<span class="chip chip-cat">${p.category}</span>
+     ${p.tags.map(t=>`<span class="chip chip-tag">${t}</span>`).join('')}`;
+
+  document.getElementById('p-title').textContent = p.title;
+
+  document.getElementById('p-byline').innerHTML = `
+    <div class="byline-avatar">${author?.name[0]||'?'}</div>
+    <div>
+      <div class="byline-name">${esc(author?.name||'Unknown')}</div>
+      <div class="byline-date">${fmtDate(p.date)}</div>
+    </div>
+    <div class="byline-read">${readTime(p.body)} min read</div>
+  `;
+
+  // Render body: paragraphs separated by blank lines
+  const paras = p.body.split(/\n\n+/).map(para =>
+    `<p>${esc(para.trim())}</p>`
+  ).join('\n');
+  document.getElementById('p-body').innerHTML = paras;
+
+  document.getElementById('p-tags').innerHTML = p.tags.map(t =>
+    `<span class="chip chip-tag"># ${t}</span>`
+  ).join('');
+
+  // Comment form visibility
+  const cf = document.getElementById('comment-form');
+  cf.classList.toggle('hidden', !me);
+
+  renderComments(p);
+  setupReadBar();
+}
+
+function renderComments(p) {
+  const heading = document.getElementById('comments-heading');
+  heading.textContent = `${p.comments.length} Comment${p.comments.length !== 1 ? 's' : ''}`;
+
+  const list = document.getElementById('comments-list');
+  if (!p.comments.length) {
+    list.innerHTML = `<div class="no-comments">No comments yet. ${me ? 'Be the first!' : 'Sign in to comment.'}</div>`;
+    return;
+  }
+  list.innerHTML = p.comments.map(c => {
+    const cAuthor  = DB.users.find(u => u.id === c.authorId);
+    const canDel   = me && (me.id === c.authorId || me.role === 'admin');
+    return `
+      <div class="comment-item" id="comment-${c.id}">
+        <div class="comment-header">
+          <div class="comment-avatar">${cAuthor?.name[0]||'?'}</div>
+          <div class="comment-author">${esc(cAuthor?.name||'Unknown')}</div>
+          <div class="comment-time">${fmtDate(c.date)}</div>
+          ${canDel ? `<button class="btn btn-danger btn-xs" style="margin-left:auto;" onclick="deleteComment('${p.id}','${c.id}')">Delete</button>` : ''}
+        </div>
+        <div class="comment-body">${esc(c.body)}</div>
+      </div>`;
+  }).join('');
+}
+
+function submitComment() {
+  if (!me) { toast('Sign in to comment.', 'error'); return; }
+  const ta = document.getElementById('comment-text');
+  const body = ta.value.trim();
+  if (!body) { toast('Comment cannot be empty.', 'error'); return; }
+  const p = DB.posts.find(x => x.id === viewingId);
+  const c = { id:'c' + DB.nextCommentId++, authorId: me.id, body, date: today() };
+  p.comments.push(c);
+  ta.value = '';
+  renderComments(p);
+  toast('Comment posted.', 'success');
+}
+
+function deleteComment(postId, commentId) {
+  const p = DB.posts.find(x => x.id === postId);
+  p.comments = p.comments.filter(c => c.id !== commentId);
+  renderComments(p);
+  toast('Comment deleted.', 'info');
+}
+
+function setupReadBar() {
+  const bar = document.getElementById('read-bar');
+  bar.style.width = '0%';
+  const onScroll = () => {
+    const el    = document.getElementById('p-body');
+    if (!el) return;
+    const rect  = el.getBoundingClientRect();
+    const total = el.offsetHeight;
+    const read  = Math.max(0, -rect.top);
+    const pct   = Math.min(100, (read / total) * 100);
+    bar.style.width = pct + '%';
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  // Clean up when leaving
+  const orig = nav;
+  window._readCleanup = () => window.removeEventListener('scroll', onScroll);
+}
+
+/* ═══════════════════════════════════════════════════════
+   EDITOR
+═══════════════════════════════════════════════════════ */
+function editPost(id) {
+  editingId = id;
+  nav('editor');
+}
+function renderEditor() {
+  if (editingId) {
+    const p = DB.posts.find(x => x.id === editingId);
+    document.getElementById('editor-mode-label').textContent = 'Editing post';
+    document.getElementById('ed-title').value = p.title;
+    document.getElementById('ed-cat').value   = p.category;
+    document.getElementById('ed-tags').value  = p.tags.join(', ');
+    document.getElementById('ed-body').value  = p.body;
+    document.getElementById('ed-publish-btn').textContent = 'Save changes →';
+  } else {
+    document.getElementById('editor-mode-label').textContent = 'New post';
+    document.getElementById('ed-title').value = '';
+    document.getElementById('ed-cat').value   = '';
+    document.getElementById('ed-tags').value  = '';
+    document.getElementById('ed-body').value  = '';
+    document.getElementById('ed-publish-btn').textContent = 'Publish →';
+  }
+}
+function publishPost() {
+  if (!me) { toast('Sign in first.', 'error'); return; }
+  const title    = document.getElementById('ed-title').value.trim();
+  const category = document.getElementById('ed-cat').value;
+  const tagsRaw  = document.getElementById('ed-tags').value;
+  const body     = document.getElementById('ed-body').value.trim();
+  if (!title)    { toast('Add a title.', 'error'); return; }
+  if (!category) { toast('Pick a category.', 'error'); return; }
+  if (!body)     { toast('Content cannot be empty.', 'error'); return; }
+  const tags = tagsRaw.split(',').map(t=>t.trim()).filter(Boolean);
+
+  if (editingId) {
+    const p = DB.posts.find(x => x.id === editingId);
+    Object.assign(p, { title, category, tags, body, editedDate: today() });
+    editingId = null;
+    viewingId = p.id;
+    toast('Post updated.', 'success');
+    nav('post');
+  } else {
+    const post = {
+      id: 'post' + DB.nextPostId++,
+      authorId: me.id, title, body, category, tags,
+      date: today(), comments: [],
+    };
+    DB.posts.push(post);
+    viewingId = post.id;
+    toast('Published! 🎉', 'success');
+    nav('post');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   DELETE POST
+═══════════════════════════════════════════════════════ */
+function confirmDelete(id) {
+  openModal('Delete post', 'This will permanently delete the post and all its comments. Are you sure?', [
+    { label: 'Cancel', cls: 'btn-ghost', action: 'closeModal()' },
+    { label: 'Delete', cls: 'btn-danger', action: `doDelete('${id}')` },
+  ]);
+}
+function doDelete(id) {
+  DB.posts = DB.posts.filter(p => p.id !== id);
+  closeModal(); toast('Post deleted.', 'info');
+  if (viewingId === id) viewingId = null;
+  nav('feed');
+}
+
+/* ═══════════════════════════════════════════════════════
+   PROFILE
+═══════════════════════════════════════════════════════ */
+function renderProfile() {
+  if (!me) { nav('auth'); return; }
+  const myPosts = DB.posts.filter(p => p.authorId === me.id);
+  const totalComments = myPosts.reduce((s,p)=>s+p.comments.length,0);
+  document.getElementById('profile-header').innerHTML = `
+    <div class="profile-avatar-lg">${me.name[0]}</div>
+    <div>
+      <div class="profile-name">${esc(me.name)}</div>
+      <div class="profile-email">${esc(me.email)}</div>
+      <div class="profile-stats">
+        <div><div class="profile-stat-val">${myPosts.length}</div><div class="profile-stat-lbl">Posts</div></div>
+        <div><div class="profile-stat-val">${totalComments}</div><div class="profile-stat-lbl">Comments received</div></div>
+        <div><div class="profile-stat-val">${DB.posts.reduce((s,p)=>s+p.comments.filter(c=>c.authorId===me.id).length,0)}</div><div class="profile-stat-lbl">Comments written</div></div>
+      </div>
+    </div>`;
+  const grid = document.getElementById('profile-posts-grid');
+  if (!myPosts.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <span class="empty-icon">✍️</span>
+      <div class="empty-title">No posts yet</div>
+      <div class="empty-sub"><button class="btn btn-accent btn-sm" onclick="nav('editor')">Write your first post</button></div>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = myPosts.sort((a,b)=>b.date.localeCompare(a.date)).map(p=>postCard(p)).join('');
+}
+
+/* ═══════════════════════════════════════════════════════
+   ADMIN
+═══════════════════════════════════════════════════════ */
+function renderAdmin() {
+  if (me?.role !== 'admin') { nav('feed'); return; }
+  const totalComments = DB.posts.reduce((s,p)=>s+p.comments.length,0);
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="astat-card"><div class="astat-label">Total Posts</div><div class="astat-val">${DB.posts.length}</div><div class="astat-sub">across ${CATS().length-1} categories</div></div>
+    <div class="astat-card"><div class="astat-label">Users</div><div class="astat-val">${DB.users.length}</div><div class="astat-sub">${DB.users.filter(u=>u.role==='admin').length} admin</div></div>
+    <div class="astat-card"><div class="astat-label">Comments</div><div class="astat-val">${totalComments}</div><div class="astat-sub">total engagement</div></div>
+    <div class="astat-card"><div class="astat-label">Avg Comments</div><div class="astat-val">${DB.posts.length ? (totalComments/DB.posts.length).toFixed(1) : '0'}</div><div class="astat-sub">per post</div></div>
+  `;
+
+  // Posts table
+  const postsRows = [...DB.posts].sort((a,b)=>b.date.localeCompare(a.date)).map(p => {
+    const author = DB.users.find(u=>u.id===p.authorId);
+    return `<tr>
+      <td><span style="font-weight:600;cursor:pointer;color:var(--accent)" onclick="openPost('${p.id}');nav('post')">${esc(p.title)}</span></td>
+      <td>${esc(author?.name||'?')}</td>
+      <td><span class="chip chip-cat">${p.category}</span></td>
+      <td>${fmtDate(p.date)}</td>
+      <td>${p.comments.length}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-ghost btn-xs" onclick="editPost('${p.id}')" style="margin-right:4px;">Edit</button>
+        <button class="btn btn-danger btn-xs" onclick="confirmDelete('${p.id}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('admin-posts-card').innerHTML = `
+    <div class="tbl-card-head">
+      <span style="font-weight:600;font-size:14px;">All Posts</span>
+      <button class="btn btn-accent btn-sm" onclick="editingId=null;nav('editor')">+ New post</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Date</th><th>💬</th><th>Actions</th></tr></thead>
+        <tbody>${postsRows}</tbody>
+      </table>
+    </div>`;
+
+  // Users table
+  const userRows = DB.users.map(u => {
+    const uPosts = DB.posts.filter(p=>p.authorId===u.id).length;
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><div class="meta-avatar" style="width:28px;height:28px;font-size:11px;">${u.name[0]}</div><span style="font-weight:500;">${esc(u.name)}</span></div></td>
+      <td style="color:var(--ink3);font-size:12px;">${esc(u.email)}</td>
+      <td><span class="chip chip-${u.role}">${u.role}</span></td>
+      <td style="font-size:12px;color:var(--ink3);">${u.joined}</td>
+      <td>${uPosts}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('admin-users-card').innerHTML = `
+    <div class="tbl-card-head"><span style="font-weight:600;font-size:14px;">Users</span></div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Posts</th></tr></thead>
+        <tbody>${userRows}</tbody>
+      </table>
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════════════ */
+function openModal(title, body, actions) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').textContent  = body;
+  document.getElementById('modal-foot').innerHTML    = actions.map(a =>
+    `<button class="btn ${a.cls}" onclick="${a.action}">${a.label}</button>`
+  ).join('');
+  document.getElementById('modal-layer').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-layer').classList.remove('open'); }
+
+/* ═══════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════ */
+function toast(msg, type='info') {
+  const icons = { success:'✓', error:'✕', info:'ℹ' };
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span>${icons[type]}</span>${msg}`;
+  document.getElementById('toast-shelf').appendChild(el);
+  setTimeout(() => el.remove(), 3400);
+}
+
+/* ═══════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════ */
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function today() { return new Date().toISOString().slice(0,10); }
+function fmtDate(d) {
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dt = new Date(d + 'T12:00:00');
+  return months[dt.getMonth()] + ' ' + dt.getDate() + ', ' + dt.getFullYear();
+}
+function readTime(body) { return Math.max(1, Math.round(body.split(/\s+/).length / 200)); }
+
+/* ── BOOT ────────────────────────────────────────────── */
+nav('auth');
+</script>
+</body>
+</html>
